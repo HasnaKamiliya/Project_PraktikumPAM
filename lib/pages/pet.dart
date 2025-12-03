@@ -65,15 +65,6 @@ class _PetPageState extends State<PetPage> {
                     "Belum ada hewan peliharaan.",
                     style: TextStyle(color: Colors.grey[500]),
                   ),
-                  TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (c) => AddPetPage(user: widget.user),
-                      ),
-                    ).then((_) => _loadPets()),
-                    child: const Text("Tambah Sekarang"),
-                  ),
                 ],
               ),
             );

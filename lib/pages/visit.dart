@@ -178,7 +178,7 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Klinik HaloVet (Pusat)', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: kTextDark)),
+                    Text('Klinik HaloVet', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: kTextDark)),
                     const SizedBox(height: 8),
                     Row(
                       children: [
