@@ -3,7 +3,7 @@ class Pet {
   final int userId;
   final String namaHewan;
   final String jenis;
-  final String? deskripsi; // Opsional
+  final String? deskripsi; 
 
   Pet({
     this.id,

@@ -34,7 +34,6 @@ class DatabaseHelper {
   Future<void> _createDB(Database db, int version) async {
     await db.execute('PRAGMA foreign_keys = ON');
 
-    // Tabel Users
     await db.execute('''
       CREATE TABLE Users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,7 +43,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Pets
     await db.execute('''
       CREATE TABLE Pets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,7 +54,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Doctors
     await db.execute('''
       CREATE TABLE Doctors (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -68,7 +65,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Schedules
     await db.execute('''
       CREATE TABLE Schedules (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,7 +76,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Bookings (UPDATED: Tambah durasiTotal & totalHarga)
     await db.execute('''
       CREATE TABLE Bookings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -98,7 +93,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // --- Seeding Data ---
     await db.rawInsert('''
       INSERT INTO Doctors (id, namaDokter, spesialisasi, foto, yearsExperience, sessionFee) 
       VALUES (1, 'Rina Wijaya', 'Ahli Gizi Hewan', 'assets/images/dokter1.png', 10, 70000.0)
@@ -113,7 +107,6 @@ class DatabaseHelper {
     await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (2, 'Kamis', '10:00', '15:00')");
   }
 
-  // --- HELPER LOGIN/REGISTER ---
   String _hashPassword(String password) {
     var bytes = utf8.encode(password);
     var hash = sha256.convert(bytes);

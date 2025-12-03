@@ -1,34 +1,47 @@
-class Article {
+class Artikel {
+  final int id;
   final String title;
-  final String imageUrl;
+  final String url;
+  final String author;
   final String category;
-  final String sourceUrl;
-  final String description; // PROPERTI BARU DITAMBAHKAN
+  final String summary;
+  final String image;
+  final DateTime publishedAt;
 
-  Article({
-    required this.title, 
-    required this.imageUrl, 
+  Artikel({
+    required this.id,
+    required this.title,
+    required this.url,
+    required this.author,
     required this.category,
-    required this.sourceUrl,
-    required this.description, // Wajib diisi
+    required this.summary,
+    required this.image,
+    required this.publishedAt,
   });
 
-  // Parsing JSON yang 'Pintar' (Bisa baca NewsAPI atau Vercel API)
-  factory Article.fromJson(Map<String, dynamic> json) {
-    return Article(
-      title: json['title'] ?? 'Info Kesehatan',
-      
-      // Cek field gambar: Prioritas NewsAPI ('urlToImage'), lalu Vercel ('image_url'), lalu placeholder
-      imageUrl: json['urlToImage'] ?? json['image_url'] ?? 'https://placehold.co/600x400/png?text=HaloVet',
-      
-      // Cek field kategori (NewsAPI biasanya tidak ada kategori spesifik, jadi default 'Umum')
-      category: json['category'] ?? 'Umum',
-      
-      // Cek field URL sumber: Prioritas NewsAPI ('url'), lalu Vercel ('source_link')
-      sourceUrl: json['url'] ?? json['source_link'] ?? '',
-      
-      // Cek field deskripsi: Prioritas NewsAPI ('description'), lalu Vercel ('content')
-      description: json['description'] ?? json['content'] ?? 'Tidak ada deskripsi tersedia.',
+  factory Artikel.fromJson(Map<String, dynamic> json) {
+    return Artikel(
+      id: json['id'] as int,
+      title: json['title'] as String,
+      url: json['url'] as String,
+      author: json['author'] as String,
+      category: json['category'] as String,
+      summary: json['summary'] as String,
+      image: json['image'] as String,
+      publishedAt: DateTime.parse(json['published_at'] as String),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'url': url,
+      'author': author,
+      'category': category,
+      'summary': summary,
+      'image': image,
+      'published_at': publishedAt.toIso8601String(),
+    };
   }
 }

@@ -1,225 +1,160 @@
-// Lokasi: lib/pages/health_article.dart
-// (FINAL FIX: Mengambil data dari API Vercel + Model Article Lokal yang Lengkap)
-
 import 'package:flutter/material.dart';
-import 'package:project/models/user_model.dart';
-import 'package:http/http.dart' as http; 
-import 'dart:convert'; 
-// import 'package:url_launcher/url_launcher.dart'; // Opsional jika mau buka link
+import '../models/article_model.dart';
+import '../helpers/artikel_service.dart';
+import 'artikel_detail_screen.dart';
 
-// --- DEFINISI WARNA (dari main.dart agar kodingan ini standalone) ---
-const Color kTealDark = Color(0xFF00897B); // Hijau Gelap
-const Color kTextDark = Color(0xFF333333);
-const Color kOrange = Color(0xFFFF9800); 
-
-// --- MODEL ARTIKEL LOKAL (Lengkap dengan description) ---
-class Article {
-  final String title;
-  final String sourceLink; // Link asli artikel
-  final String imageUrl;
-  final String content;    // Isi artikel (bisa panjang)
-  final String category;
-  final String description; // Ringkasan singkat untuk list
-
-  Article({
-    required this.title, 
-    required this.sourceLink, 
-    required this.imageUrl, 
-    required this.content, 
-    required this.category,
-    required this.description, 
-  });
-
-  factory Article.fromJson(Map<String, dynamic> json) {
-    // Logika parsing yang fleksibel
-    String contentText = json['content'] ?? 'Ringkasan tidak tersedia.';
-    
-    return Article(
-      title: json['title'] ?? 'Judul Tidak Diketahui',
-      sourceLink: json['source_link'] ?? '#',
-      imageUrl: json['image_url'] ?? 'https://placehold.co/600x400/808080/FFFFFF?text=No+Image',
-      content: contentText,
-      category: json['category'] ?? 'Umum',
-      // Gunakan field 'description' jika ada, atau potong dari 'content'
-      description: json['description'] ?? (contentText.length > 100 ? '${contentText.substring(0, 100)}...' : contentText),
-    );
-  }
-}
-
-class HealthArticlePage extends StatefulWidget {
-  final User user;
-  
-  const HealthArticlePage({super.key, required this.user});
+class ArtikelListScreen extends StatefulWidget {
+  const ArtikelListScreen({super.key});
 
   @override
-  State<HealthArticlePage> createState() => _HealthArticlePageState();
+  _ArtikelListScreenState createState() => _ArtikelListScreenState();
 }
 
-class _HealthArticlePageState extends State<HealthArticlePage> {
-  // PENTING! GANTI INI DENGAN LINK VERCEL ANDA
-  final String _apiUrl = "https://artikel-api-puce.vercel.app/api/artikel"; 
-  late Future<List<Article>> _articlesFuture;
+class _ArtikelListScreenState extends State<ArtikelListScreen> {
+  late Future<List<Artikel>> futureArtikels;
+  
+  List<Artikel> filteredArtikels = [];
+  
+  final TextEditingController _searchController = TextEditingController();
+
+  List<Artikel> _allArtikels = [];
 
   @override
   void initState() {
     super.initState();
-    _articlesFuture = _fetchArticles();
+    futureArtikels = ArtikelService().fetchArtikels();
+    
+    _searchController.addListener(_filterArtikels);
   }
-  
-  // Fungsi untuk memanggil API Vercel Statis
-  Future<List<Article>> _fetchArticles() async {
-    try {
-      final response = await http.get(Uri.parse(_apiUrl));
 
-      if (response.statusCode == 200) {
-        // Karena struktur JSON Anda { "status": "success", "data": [...] }
-        final Map<String, dynamic> jsonResponse = jsonDecode(response.body);
-        final List<dynamic> data = jsonResponse['data'] ?? [];
+  @override
+  void dispose() {
+    _searchController.removeListener(_filterArtikels);
+    _searchController.dispose();
+    super.dispose();
+  }
 
-        if (data.isEmpty) {
-          throw Exception('Tidak ada artikel ditemukan.');
-        }
-        
-        // Mapping list JSON ke List<Article>
-        return data.map((json) => Article.fromJson(json)).toList();
+  void _filterArtikels() {
+    final query = _searchController.text.toLowerCase();
+    
+    setState(() {
+      if (query.isEmpty) {
+        filteredArtikels = _allArtikels;
       } else {
-        throw Exception('Gagal memuat data: Status Code ${response.statusCode}');
+        filteredArtikels = _allArtikels.where((artikel) {
+          final titleLower = artikel.title.toLowerCase();
+          final summaryLower = artikel.summary.toLowerCase();
+          return titleLower.contains(query) || summaryLower.contains(query);
+        }).toList();
       }
-    } catch (e) {
-      // Jika JSON Anda berbentuk List murni [...] (tanpa wrapper "data"), coba parse langsung:
-      // final List<dynamic> data = jsonDecode(response.body);
-      throw Exception('Gagal terhubung ke API. Pastikan URL benar. Error: $e');
-    }
+    });
   }
-
-  // Fungsi untuk membuka link sumber artikel (opsional)
-  void _openSourceLink(String url) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Membuka sumber asli: $url')),
-    );
-    // Jika mau implementasi sungguhan:
-    // launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-  }
-
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Artikel Kesehatan Hewan'),
+        foregroundColor: Colors.white, 
+        title: const Text('Daftar Artikel'),
+        backgroundColor: Colors.teal,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60.0),
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Cari artikel...',
+                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.grey),
+                        onPressed: () {
+                          _searchController.clear();
+                          _filterArtikels();
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(25.0),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 15.0),
+              ),
+            ),
+          ),
+        ),
       ),
-      body: FutureBuilder<List<Article>>(
-        future: _articlesFuture,
+      body: FutureBuilder<List<Artikel>>(
+        future: futureArtikels,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: kTealDark));
+            return const Center(child: CircularProgressIndicator());
+          } else if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}', textAlign: TextAlign.center));
+          } 
+          
+          if (snapshot.hasData && _allArtikels.isEmpty) {
+            _allArtikels = snapshot.data!;
+            // Inisialisasi filteredArtikels HANYA jika _allArtikels belum diisi
+            // Ini mencegah list ter-reset saat widget direbuild
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+               if(mounted) {
+                   setState(() {
+                       filteredArtikels = _allArtikels;
+                   });
+               }
+            });
           }
-          if (snapshot.hasError) {
-            return Center(child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Gagal memuat artikel.\n${snapshot.error.toString().replaceFirst("Exception: ", "")}', 
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      setState(() {
-                        _articlesFuture = _fetchArticles();
-                      });
-                    }, 
-                    child: const Text("Coba Lagi")
-                  )
-                ],
-              ),
-            ));
+          
+          if (filteredArtikels.isEmpty) {
+             // Cek jika ada data sama sekali tapi hasil filter kosong
+            if (_allArtikels.isNotEmpty && _searchController.text.isNotEmpty) {
+                 return const Center(child: Text('Tidak ada artikel yang cocok dengan pencarian Anda.'));
+            }
+             // Cek jika memang tidak ada data
+            if (!_searchController.text.isNotEmpty && _allArtikels.isEmpty) {
+                 return const Center(child: Text('Tidak ada artikel yang tersedia.'));
+            }
           }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text('Tidak ada artikel ditemukan.'),
-            );
-          }
-
-          final articles = snapshot.data!;
           
           return ListView.builder(
-            padding: const EdgeInsets.all(16.0),
-            itemCount: articles.length,
+            itemCount: filteredArtikels.length,
             itemBuilder: (context, index) {
-              final article = articles[index];
+              final artikel = filteredArtikels[index];
               return Card(
-                elevation: 2,
-                margin: const EdgeInsets.only(bottom: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                child: InkWell(
-                  onTap: () => _openSourceLink(article.sourceLink),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Gambar Artikel Full Width
-                      ClipRRect(
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                        child: Image.network(
-                          article.imageUrl,
-                          width: double.infinity,
-                          height: 180,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => 
-                            Container(height: 180, color: Colors.grey[200], child: const Icon(Icons.broken_image, size: 50, color: Colors.grey)),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Kategori (Chip Kecil)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: kOrange.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                article.category.toUpperCase(),
-                                style: const TextStyle(color: kOrange, fontSize: 10, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            // Judul
-                            Text(
-                              article.title,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kTextDark),
-                            ),
-                            const SizedBox(height: 8),
-                            // Deskripsi / Ringkasan (yang tadi error)
-                            Text(
-                              article.description, // Sekarang properti ini sudah ada!
-                              style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 12),
-                            // Link Baca Selengkapnya
-                            Row(
-                              children: [
-                                Text('Baca Selengkapnya', style: TextStyle(color: Theme.of(context).primaryColor, fontWeight: FontWeight.bold)),
-                                const SizedBox(width: 4),
-                                Icon(Icons.arrow_forward, size: 16, color: Theme.of(context).primaryColor),
-                              ],
-                            )
-                          ],
-                        ),
-                      ),
-                    ],
+                margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(10.0),
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(8.0),
+                    child: Image.network(
+                      artikel.image,
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.article, size: 40),
+                    ),
                   ),
+                  title: Text(
+                    artikel.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    '${artikel.author.isNotEmpty ? artikel.author : "Anonim"} • ${artikel.publishedAt.toLocal().toString().split(' ')[0]}',
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ArtikelDetailScreen(artikel: artikel),
+                      ),
+                    );
+                  },
                 ),
               );
             },
