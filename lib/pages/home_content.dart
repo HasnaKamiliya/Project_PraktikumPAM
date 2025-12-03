@@ -142,7 +142,7 @@ class _HomeContentPageState extends State<HomeContentPage> {
         children: [
           _buildMenuButton('Dokter', Icons.medical_services, kPrimaryBlue, () => Navigator.push(context, MaterialPageRoute(builder: (c) => DoctorsListPage(user: widget.user)))),
           _buildMenuButton('Add Hewan', Icons.pets, kOrange, () => Navigator.push(context, MaterialPageRoute(builder: (c) => AddPetPage(user: widget.user)))),
-          _buildMenuButton('Booking', Icons.calendar_today, Colors.teal, () => Navigator.push(context, MaterialPageRoute(builder: (c) => DoctorsListPage(user: widget.user)))),
+          _buildMenuButton('Artikel', Icons.calendar_today, Colors.teal, () => Navigator.push(context, MaterialPageRoute(builder: (c) => ArtikelListScreen()))),
           _buildMenuButton('Visit', Icons.location_on, Colors.redAccent, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const VisitClinicPage()))),
         ],
       ),

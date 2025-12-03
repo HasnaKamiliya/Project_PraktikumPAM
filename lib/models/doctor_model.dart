@@ -4,9 +4,8 @@ class Doctor {
   final int? id;
   final String namaDokter;
   final String spesialisasi;
-  final String foto; // Kita simpan path/url fotonya
+  final String foto; 
   
-  // --- ATRIBUT BARU ---
   final int yearsExperience; 
   final double sessionFee; 
 
@@ -15,7 +14,6 @@ class Doctor {
     required this.namaDokter,
     required this.spesialisasi,
     required this.foto,
-    // Atribut wajib yang baru
     required this.yearsExperience,
     required this.sessionFee,
   });
@@ -37,7 +35,6 @@ class Doctor {
       namaDokter: map['namaDokter'],
       spesialisasi: map['spesialisasi'],
       foto: map['foto'],
-      // Pastikan konversi tipe data
       yearsExperience: map['yearsExperience'] as int,
       sessionFee: (map['sessionFee'] as num).toDouble(),
     );

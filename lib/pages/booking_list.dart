@@ -1,22 +1,18 @@
-// Lokasi: lib/pages/booking_list.dart
-// (Final: Daftar Booking Aktif/Riwayat & FAB untuk New Booking)
 
 import 'package:flutter/material.dart';
 import 'package:project/helpers/database.dart';
 import 'package:project/models/user_model.dart';
 import 'package:project/pages/booking_detail.dart';
-import 'package:project/pages/doctor_list.dart'; // Untuk FAB Add New Booking
+import 'package:project/pages/doctor_list.dart'; 
 
-// --- DEFINISI WARNA (dari main.dart) ---
-const Color kTealDark = Color(0xFF00897B); // Hijau Gelap
-const Color kOrange = Color(0xFFFF9800); // Oranye
-const Color kBlueMedium = Color(0xFF2196F3); // Biru Sedang
+const Color kTealDark = Color(0xFF00897B); 
+const Color kOrange = Color(0xFFFF9800); 
+const Color kBlueMedium = Color(0xFF2196F3); 
 const Color kTextDark = Color(0xFF333333); 
 const Color kGreyLight = Color(0xFFEEEEEE); 
 
 class BookingsListPage extends StatefulWidget {
   final User user;
-  // TAMBAH: Parameter type. Default 'active' (Booking Aktif). 'history' (Riwayat).
   final String type; 
 
   const BookingsListPage({
@@ -39,12 +35,10 @@ class _BookingsListPageState extends State<BookingsListPage> {
   }
   
   void _loadBookings() {
-    // Kita asumsikan ada fungsi di DatabaseHelper yang mendukung filter status
-    // Untuk saat ini, kita gunakan yang lama, dan biarkan filtering terjadi di UI (Mock)
+    
     _bookingsFuture = DatabaseHelper.instance.getGroupedBookingsForUser(widget.user.id!);
   }
 
-  // Navigasi ke Halaman Doctor List untuk membuat booking baru
   void _goToNewBooking() {
     Navigator.push(
       context, 
@@ -54,7 +48,6 @@ class _BookingsListPageState extends State<BookingsListPage> {
     );
   }
 
-  // Menentukan warna dan label status
   Color _getStatusColor(String status) {
     if (status == 'confirmed') return kTealDark;
     if (status == 'completed') return kBlueMedium;
@@ -71,7 +64,6 @@ class _BookingsListPageState extends State<BookingsListPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Tentukan judul halaman berdasarkan type
     final String pageTitle = widget.type == 'history' ? 'Riwayat Booking' : 'Janji Temu';
 
     return Scaffold(
@@ -90,9 +82,7 @@ class _BookingsListPageState extends State<BookingsListPage> {
           
           final allBookings = snapshot.data ?? [];
 
-          // Logika Mock Filtering: 
-          // 1. Jika type 'active', tampilkan yang statusnya 'confirmed'
-          // 2. Jika type 'history', tampilkan yang statusnya 'completed' atau 'expired'
+          
           final filteredBookings = allBookings.where((booking) {
             final status = booking['status'] ?? 'confirmed'; // Asumsi status default confirmed
             if (widget.type == 'history') {

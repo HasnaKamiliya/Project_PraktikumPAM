@@ -1,41 +1,34 @@
 // Lokasi: lib/pages/profile.dart
-// (Tampilan Profil Lengkap dengan Menu dan Info User)
 
+import 'dart:io'; // Untuk menggunakan tipe File
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart'; // Untuk memilih gambar
+import 'package:shared_preferences/shared_preferences.dart'; // Untuk penyimpanan persisten
 import 'package:project/helpers/database.dart';
 import 'package:project/models/pet_model.dart';
 import 'package:project/models/user_model.dart';
 import 'package:project/pages/login.dart';
 import 'package:project/pages/add_pet.dart';
-import 'package:project/pages/time_converter.dart'; // Tetap di-import jika TimeConverterPage digunakan di Settings
+import 'package:project/pages/time_converter.dart';
 import 'package:project/pages/visit.dart';
-// Import halaman yang dibutuhkan (walaupun belum ada filenya, ini untuk simulasi navigasi)
-import 'package:project/pages/booking_list.dart'; // Untuk Riwayat Booking
-import 'package:project/pages/currency_converter.dart'; // Untuk Setting Mata Uang
+import 'package:project/pages/booking_list.dart';
+import 'package:project/pages/currency_converter.dart';
 
-// --- DEFINISI WARNA (diambil dari main.dart agar kodingan ini standalone) ---
+// --- DEFINISI WARNA ---
 const Color kTealDark = Color(0xFF00897B);
 const Color kBlueMedium = Color(0xFF2196F3);
 const Color kOrange = Color(0xFFFF9800);
 const Color kTextDark = Color(0xFF333333);
 const Color kGreyLight = Color(0xFFEEEEEE);
 
-class ProfilePage extends StatefulWidget {
-  final User user;
-  const ProfilePage({super.key, required this.user});
-
-  @override
-  State<ProfilePage> createState() => _ProfilePageState();
-}
-
-// --- WIDGET DUMMY (PLACEHOLDER) ---
-// Kita asumsikan ini adalah halaman Settings yang nanti dibuat di currency_converter.dart
+// --- WIDGET DUMMY ---
 class SettingsPage extends StatelessWidget {
-  final User user; // Diperlukan untuk Setting Mata Uang/Waktu
+  final User user;
   const SettingsPage({super.key, required this.user});
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Pengaturan Aplikasi')),
       body: const Center(
         child: Text(
@@ -50,6 +43,44 @@ class SettingsPage extends StatelessWidget {
 // Halaman Panduan Booking
 class PanduanBookingPage extends StatelessWidget {
   const PanduanBookingPage({super.key});
+  
+  Widget _buildPanduanStep(int step, String title, String subtitle) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            backgroundColor: kTealDark,
+            child: Text(
+              '$step',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: kTealDark,
+                  ),
+                ),
+                Text(subtitle, style: const TextStyle(color: Colors.grey)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,63 +122,118 @@ class PanduanBookingPage extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildPanduanStep(int step, String title, String subtitle) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            backgroundColor: kTealDark,
-            child: Text(
-              '$step',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: kTealDark,
-                  ),
-                ),
-                Text(subtitle, style: const TextStyle(color: Colors.grey)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
+// --- MAIN WIDGET ---
+class ProfilePage extends StatefulWidget {
+  final User user;
+  const ProfilePage({super.key, required this.user});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
 }
 
 // --- PROFILE STATE ---
 
 class _ProfilePageState extends State<ProfilePage> {
   late Future<List<Pet>> _petsFuture;
+  
+  // State untuk foto profil dan ImagePicker
+  File? _profileImage; 
+  final ImagePicker _picker = ImagePicker();
+  static const String _imageKey = 'profileImagePath'; // Kunci penyimpanan SharedPreferences
 
   @override
   void initState() {
     super.initState();
     _loadPets();
+    _loadProfileImage(); // Muat foto profil saat halaman di-inisialisasi
   }
 
   void _loadPets() {
-    // Pastikan ID tidak null sebelum dipanggil ke DB
     if (widget.user.id != null) {
       _petsFuture = DatabaseHelper.instance.getPetsForUser(widget.user.id!);
       setState(() {});
     }
   }
+
+  // Fungsi untuk memuat path foto dari penyimpanan lokal (SharedPreferences)
+  void _loadProfileImage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedPath = prefs.getString(_imageKey);
+    
+    if (savedPath != null) {
+      final file = File(savedPath);
+      // Cek apakah file masih ada di path tersebut
+      if (await file.exists() && mounted) {
+        setState(() {
+          _profileImage = file;
+        });
+      }
+    }
+  }
+
+  // Fungsi untuk menampilkan pilihan sumber gambar (kamera/galeri)
+  void _showImageSourceActionSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.camera_alt, color: kTealDark),
+              title: const Text('Ambil dari Kamera'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: kTealDark),
+              title: const Text('Pilih dari Galeri'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Fungsi untuk mengambil, menyimpan path, dan mengatur gambar
+  Future<void> _pickImage(ImageSource source) async {
+    final pickedFile = await _picker.pickImage(
+      source: source,
+      imageQuality: 80, 
+      maxWidth: 800,
+      maxHeight: 800,
+    );
+
+    if (pickedFile != null) {
+      final newFile = File(pickedFile.path);
+      
+      // 1. Simpan File path ke SharedPreferences (agar persisten)
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_imageKey, newFile.path); 
+      
+      // 2. Perbarui state untuk menampilkan gambar
+      if (mounted) {
+        setState(() {
+          _profileImage = newFile;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Foto profil berhasil diperbarui!'))
+        );
+      }
+      
+      // TODO: Tambahkan logika upload ke server/database di sini
+    } 
+  }
+
 
   void _logout() {
     Navigator.pushAndRemoveUntil(
@@ -156,17 +242,6 @@ class _ProfilePageState extends State<ProfilePage> {
       (Route<dynamic> route) => false,
     );
   }
-
-  // void _goToAddPetPage() async {
-  //   await Navigator.push(
-  //     context,
-  //     MaterialPageRoute(
-  //       // FIX: AddPetPage harus menerima objek User, bukan hanya ID
-  //       builder: (context) => AddPetPage(user: widget.user),
-  //     ),
-  //   );
-  //   _loadPets();
-  // }
 
   // --- WIDGET HELPER MENU ITEM ---
   Widget _buildMenuItem({
@@ -197,22 +272,18 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white, // Latar belakang putih
       appBar: AppBar(
         title: const Text('Profil Pengguna'),
+        backgroundColor: kTealDark,
+        foregroundColor: Colors.white,
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.red),
+            icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: _logout,
           ),
         ],
       ),
-      // floatingActionButton: FloatingActionButton.extended(
-      //   onPressed: _goToAddPetPage,
-      //   label: const Text('Tambah Hewan'),
-      //   icon: const Icon(Icons.add),
-      //   backgroundColor: kBlueMedium,
-      //   foregroundColor: Colors.white,
-      // ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -222,19 +293,52 @@ class _ProfilePageState extends State<ProfilePage> {
             Center(
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: kTealDark.withAlpha(50),
-                    child: Text(
-                      widget.user.namaLengkap.substring(0, 1),
-                      style: const TextStyle(
-                        fontSize: 40,
-                        fontWeight: FontWeight.bold,
-                        color: kTealDark,
-                      ),
+                  // GESTUREDETECTOR untuk Edit Foto Profil
+                  GestureDetector(
+                    onTap: () => _showImageSourceActionSheet(context),
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 50,
+                          backgroundColor: kTealDark.withAlpha(50),
+                          // Gunakan FileImage jika _profileImage tidak null
+                          backgroundImage: _profileImage != null 
+                              ? FileImage(_profileImage!) as ImageProvider<Object>
+                              : null, 
+                          child: _profileImage == null
+                              ? Text(
+                                  widget.user.namaLengkap.substring(0, 1),
+                                  style: const TextStyle(
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.bold,
+                                    color: kTealDark,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        // Ikon edit di pojok kanan bawah
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            height: 30,
+                            width: 30,
+                            decoration: BoxDecoration(
+                              color: kTealDark,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: const Icon(
+                              Icons.edit,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    // Ganti dengan NetworkImage jika ada URL foto
                   ),
+                  
                   const SizedBox(height: 12),
                   Text(
                     widget.user.namaLengkap,
@@ -243,12 +347,6 @@ class _ProfilePageState extends State<ProfilePage> {
                       color: kTextDark,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  // Text(
-                  //   // FIX: Akses 'nim' sekarang sudah benar setelah User Model diperbarui
-                  //   'NIM: ${widget.user.nim}',
-                  //   style: const TextStyle(fontSize: 14, color: Colors.grey),
-                  // ),
                   const SizedBox(height: 20),
                 ],
               ),
@@ -257,9 +355,7 @@ class _ProfilePageState extends State<ProfilePage> {
             // --- 2. MENU PANDUAN & RIWAYAT ---
             Text(
               'Aktivitas Saya',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(color: Colors.grey),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Colors.grey),
             ),
             const Divider(color: kGreyLight),
 
@@ -287,9 +383,7 @@ class _ProfilePageState extends State<ProfilePage> {
             // --- 3. MENU PENGATURAN & LAINNYA ---
             Text(
               'Pengaturan & Informasi',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(color: Colors.grey),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Colors.grey),
             ),
             const Divider(color: kGreyLight),
 
@@ -298,7 +392,6 @@ class _ProfilePageState extends State<ProfilePage> {
               context: context,
               icon: Icons.settings,
               title: 'Pengaturan (Mata Uang & Waktu)',
-              // FIX: Mengirim objek User ke SettingsPage (kita asumsikan SettingsPage membutuhkan User)
               destinationPage: SettingsPage(user: widget.user),
             ),
 
@@ -321,16 +414,13 @@ class _ProfilePageState extends State<ProfilePage> {
                 leading: const Icon(Icons.logout, color: Colors.red),
                 title: const Text(
                   'Keluar (Logout)',
-                  style: TextStyle(color: Colors.red),
+                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
                 ),
                 onTap: _logout,
               ),
             ),
 
-            const SizedBox(height: 30),
-
-            // Pet list removed from Profile per request
-            const SizedBox(height: 24),
+            const SizedBox(height: 30 + 24),
           ],
         ),
       ),

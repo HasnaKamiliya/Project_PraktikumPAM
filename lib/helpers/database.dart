@@ -5,7 +5,6 @@ import 'package:path/path.dart';
 import 'package:crypto/crypto.dart'; 
 import 'dart:convert'; 
 
-// IMPORT MODEL DARI FOLDER MODELS (JANGAN DEFINISIKAN ULANG DI SINI)
 import 'package:project/models/user_model.dart';
 import 'package:project/models/pet_model.dart';
 import 'package:project/models/doctor_model.dart';
@@ -32,7 +31,6 @@ class DatabaseHelper {
   Future<void> _createDB(Database db, int version) async {
     await db.execute('PRAGMA foreign_keys = ON');
 
-    // Tabel Users (Tanpa NIM sesuai request)
     await db.execute('''
       CREATE TABLE Users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,7 +40,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Pets (Ada deskripsi)
     await db.execute('''
       CREATE TABLE Pets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,7 +51,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Doctors (Sederhana)
     await db.execute('''
       CREATE TABLE Doctors (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -66,7 +62,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Schedules
     await db.execute('''
       CREATE TABLE Schedules (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -78,7 +73,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Tabel Bookings
     await db.execute('''
       CREATE TABLE Bookings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -94,7 +88,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // --- Seeding Data ---
     await db.rawInsert('''
       INSERT INTO Doctors (id, namaDokter, spesialisasi, foto, yearsExperience, sessionFee) 
       VALUES (1, 'Rina Wijaya', 'Ahli Gizi Hewan', 'assets/images/dokter1.png', 10, 70000.0)
@@ -109,7 +102,6 @@ class DatabaseHelper {
     await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (2, 'Kamis', '10:00', '15:00')");
   }
 
-  // --- CRUD ---
   String _hashPassword(String password) {
     var bytes = utf8.encode(password);
     var hash = sha256.convert(bytes);

@@ -1,17 +1,15 @@
-// Lokasi: lib/pages/booking_page.dart
-// (Versi Final: Jurus Tipu + Logika Slot + Logika Lembur)
+
 
 import 'package:flutter/material.dart';
-// HAPUS: import 'package:intl/intl.dart';
 import 'package:project/helpers/database.dart';
 import 'package:project/models/booking_model.dart';
 import 'package:project/models/doctor_model.dart';
 import 'package:project/models/pet_model.dart';
 import 'package:project/models/schedule_model.dart';
 import 'package:project/models/user_model.dart';
-import 'package:project/pages/currency_converter.dart'; // <-- Sesuaikan nama file
+import 'package:project/pages/currency_converter.dart'; 
 import 'package:project/pages/add_pet.dart';
-import 'package:project/helpers/notification.dart'; // <-- Sesuaikan nama file
+import 'package:project/helpers/notification.dart'; 
 
 class BookingPage extends StatefulWidget {
   final User user;
@@ -34,7 +32,6 @@ class _BookingPageState extends State<BookingPage> {
 
   late Future<List<Pet>> _petsFuture;
   Pet? _selectedPet;
-  // KITA TETAP BUTUH INI untuk validasi
   Schedule? _selectedSchedule;
   String? _selectedSlot;
   int _selectedDuration = 30;
@@ -42,7 +39,6 @@ class _BookingPageState extends State<BookingPage> {
   final _dateController = TextEditingController(); // Ini akan kita KETIK
   bool _isLoading = false;
 
-  // Kamus Hari (INI PENTING)
   final Map<int, String> _kamusHari = {
     1: 'Senin',
     2: 'Selasa',
@@ -59,7 +55,6 @@ class _BookingPageState extends State<BookingPage> {
     _petsFuture = DatabaseHelper.instance.getPetsForUser(widget.user.id!);
   }
 
-  // --- (Fungsi _stringToMinutes, _minutesToString biarkan sama) ---
   int _stringToMinutes(String timeString) {
     final parts = timeString.split(':');
     return (int.parse(parts[0]) * 60) + int.parse(parts[1]);
@@ -92,13 +87,9 @@ class _BookingPageState extends State<BookingPage> {
     super.dispose();
   }
 
-  // --- FUNGSI _selectDate (KALENDER) KITA HAPUS TOTAL ---
-
-  // --- GANTI TOTAL FUNGSI _saveBooking DENGAN INI ---
+ 
   void _saveBooking() async {
-    // 1. Validasi awal diubah
     if (_formKey.currentState!.validate()) {
-      // Cek manual _selectedPet dan _selectedSlot
       if (_selectedPet == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Harap pilih hewan peliharaan.')),
@@ -112,11 +103,9 @@ class _BookingPageState extends State<BookingPage> {
         return;
       }
 
-      // --- 2. VALIDASI TANGGAL (DARI TEKS) ---
-      DateTime? selectedDate; // Kita buat variabel 'selectedDate' LOKAL di sini
+      DateTime? selectedDate; 
       try {
-        // Coba 'parse' teks dari controller
-        selectedDate = DateTime.parse(_dateController.text); // "YYYY-MM-DD"
+        selectedDate = DateTime.parse(_dateController.text); 
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -143,13 +132,10 @@ class _BookingPageState extends State<BookingPage> {
         );
         return;
       }
-      // --- (AKHIR VALIDASI TANGGAL) ---
-
-      // Baru kita set loading
+      
       setState(() => _isLoading = true);
 
       try {
-        // --- 3. VALIDASI JAM LEMBUR (Logika Revisimu) ---
         final int startSlotMinutes = _stringToMinutes(_selectedSlot!);
         final int endScheduleMinutes = _stringToMinutes(
           scheduleForSelectedDay.jamSelesai,
@@ -169,9 +155,7 @@ class _BookingPageState extends State<BookingPage> {
           setState(() => _isLoading = false);
           return;
         }
-        // --- AKHIR VALIDASI JAM LEMBUR ---
-
-        // --- 4. VALIDASI SLOT PENUH (Masih sama) ---
+       
         int numSlots = _selectedDuration ~/ 30;
         List<String> slotsToBook = [];
         for (int i = 0; i < numSlots; i++) {
@@ -195,7 +179,6 @@ class _BookingPageState extends State<BookingPage> {
         }
 
         if (allSlotsAvailable) {
-          // --- 5. SIMPAN KE DATABASE ---
           String bookingCode =
               'BKN-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}'; // Buat 1 kode unik
 
@@ -206,14 +189,13 @@ class _BookingPageState extends State<BookingPage> {
               petId: _selectedPet!.id!,
               tanggalBooking: _dateController.text,
               jamBooking: slot,
-              bookingCode: bookingCode, // <-- Masukkan kode yang SAMA
+              bookingCode: bookingCode, 
             );
             await DatabaseHelper.instance.addBooking(newBooking);
           }
           int basePricePerSlot = 100000;
           int totalCost = numSlots * basePricePerSlot;
 
-          // Tembak Notifikasi Asli
           NotificationHelper.instance.showNotification(
             id: DateTime.now().millisecondsSinceEpoch % 100000, // ID unik
             title: 'Booking Berhasil!',
@@ -232,13 +214,11 @@ class _BookingPageState extends State<BookingPage> {
               actions: [
                 TextButton(
                   onPressed: () {
-                    // --- INI TOMBOL API YANG KITA SAMBUNGKAN ---
-                    Navigator.pop(ctx); // Tutup dialog
+                    Navigator.pop(ctx);
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => CurrencyConverterPage(
-                          // <-- Arahkan ke file-mu
                           totalCostIDR: totalCost,
                           bookingCode: bookingCode,
                         ),
@@ -259,7 +239,6 @@ class _BookingPageState extends State<BookingPage> {
             ),
           );
         } else {
-          // ... (Logika Error Slot Penuh) ...
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -287,7 +266,6 @@ class _BookingPageState extends State<BookingPage> {
         child: ListView(
           padding: const EdgeInsets.all(24.0),
           children: [
-            // ... (Dropdown Pilih Hewan biarkan sama) ...
             FutureBuilder<List<Pet>>(
               future: _petsFuture,
               builder: (context, snapshot) {
@@ -342,40 +320,34 @@ class _BookingPageState extends State<BookingPage> {
             ),
             const SizedBox(height: 16),
 
-            // --- INI YANG DIUBAH ---
             TextFormField(
               controller: _dateController,
               decoration: const InputDecoration(
                 labelText: 'Pilih Tanggal',
-                hintText: 'Ketik manual: YYYY-MM-DD', // <-- Hint baru
+                hintText: 'Ketik manual: YYYY-MM-DD', 
                 prefixIcon: Icon(Icons.calendar_today),
                 border: OutlineInputBorder(),
               ),
-              readOnly: false, // <-- Jadi BISA diketik
-              onTap: null, // <-- Hapus fungsi 'onTap'
-              // Tambahkan 'onChanged' untuk trigger slot
+              readOnly: false, 
+              onTap: null, 
               onChanged: (value) {
-                // Reset slot setiap kali mengetik
                 setState(() {
                   _availableSlots = [];
                   _selectedSlot = null;
                 });
 
-                // Cek jika formatnya YYYY-MM-DD
                 if (value.length == 10) {
                   try {
                     DateTime parsedDate = DateTime.parse(value);
                     String dayName = _kamusHari[parsedDate.weekday] ?? '';
 
-                    // Cek apakah hari itu valid
                     if (widget.schedules.any((s) => s.hari == dayName)) {
                       _selectedSchedule = widget.schedules.firstWhere(
                         (s) => s.hari == dayName,
                       );
-                      _generateSlots(); // Buat slot
+                      _generateSlots(); 
                     }
                   } catch (e) {
-                    // Biarkan (format salah, slot tetap kosong)
                   }
                 }
               },
@@ -384,10 +356,8 @@ class _BookingPageState extends State<BookingPage> {
                   : null,
             ),
 
-            // --- AKHIR PERUBAHAN ---
             const SizedBox(height: 16),
 
-            // Dropdown "Pilih Sesi" (akan muncul jika slot ada)
             if (_availableSlots.isNotEmpty)
               DropdownButtonFormField<String>(
                 decoration: const InputDecoration(
@@ -409,7 +379,6 @@ class _BookingPageState extends State<BookingPage> {
                 validator: (value) => value == null ? 'Wajib pilih sesi' : null,
               ),
 
-            // Tampilkan pesan jika hari tidak valid
             if (_dateController.text.length == 10 && _availableSlots.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8.0),
@@ -420,7 +389,6 @@ class _BookingPageState extends State<BookingPage> {
               ),
 
             const SizedBox(height: 16),
-            // ... (Dropdown Durasi biarkan sama) ...
             DropdownButtonFormField<int>(
               decoration: const InputDecoration(
                 labelText: 'Pilih Durasi',
@@ -448,7 +416,6 @@ class _BookingPageState extends State<BookingPage> {
               },
             ),
             const SizedBox(height: 32),
-            // ... (Tombol Simpan biarkan sama) ...
             ElevatedButton(
               onPressed: _isLoading ? null : _saveBooking,
               style: ElevatedButton.styleFrom(

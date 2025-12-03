@@ -23,34 +23,28 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
   double _rateEUR = 0.0;
   double _rateJPY = 0.0;
   
-  // --- GANTI DENGAN API KEY KAMU! ---
   final String _apiKey = "fca_live_ublpRSLn6GtEE4ILryjvO6KpwtEvBOIWboEEhV63";
 
-  // --- Ambil data dari Map ---
   late String _kodeBooking;
   late int _totalCost;
-  late String _jamBookingWIB; // Misal: "10:00"
-  late DateTime _wibTime; // Jam booking dalam format DateTime
+  late String _jamBookingWIB; 
+  late DateTime _wibTime; 
 
   @override
   void initState() {
     super.initState();
     
-    // --- Olah data yang diterima ---
     _kodeBooking = widget.bookingData['bookingCode'];
     _totalCost = widget.bookingData['totalBiaya'];
-    _jamBookingWIB = widget.bookingData['sesiMulai']; // Ganti jadi sesiMulai
+    _jamBookingWIB = widget.bookingData['sesiMulai']; 
     
-    // Kita ubah "10:00" menjadi objek DateTime agar bisa dihitung
     final parts = _jamBookingWIB.split(':');
     final now = DateTime.now();
     _wibTime = DateTime(now.year, now.month, now.day, int.parse(parts[0]), int.parse(parts[1]));
 
-    // Panggil API Konversi Uang (ASLI)
     _fetchConversionRates();
   }
 
-  // --- Fungsi API Konversi Uang (ASLI) ---
   Future<void> _fetchConversionRates() async {
     final url = 'https://api.freecurrencyapi.com/v1/latest?apikey=$_apiKey&base_currency=IDR';
 
@@ -80,7 +74,6 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
     }
   }
   
-  // --- Fungsi Helper Konversi Waktu ---
   String _formatTime(DateTime time) {
     return "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
   }
@@ -88,12 +81,10 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    // --- Hitung Konversi Waktu ---
     final DateTime timeWITA = _wibTime.add(const Duration(hours: 1)); // WIB + 1
     final DateTime timeWIT = _wibTime.add(const Duration(hours: 2));  // WIB + 2
     final DateTime timeLondon = _wibTime.subtract(const Duration(hours: 7)); // WIB - 7
     
-    // --- Hitung Konversi Uang ---
     final double totalUSD = _totalCost * _rateUSD;
     final double totalEUR = _totalCost * _rateEUR;
     final double totalJPY = _totalCost * _rateJPY;
@@ -105,7 +96,6 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          // --- KARTU #1: INFO UTAMA ---
           Card(
             elevation: 3,
             child: Padding(
