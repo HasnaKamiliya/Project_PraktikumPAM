@@ -1,13 +1,17 @@
-// Lokasi: lib/models/doctor_model.dart
-
 class Doctor {
   final int? id;
   final String namaDokter;
   final String spesialisasi;
   final String foto; 
-  
   final int yearsExperience; 
   final double sessionFee; 
+
+  static const List<String> categories = [
+    'Anjing & Kucing',
+    'Hewan Eksotik',
+    'Unggas',
+    'Hewan Air',
+  ];
 
   Doctor({
     this.id,

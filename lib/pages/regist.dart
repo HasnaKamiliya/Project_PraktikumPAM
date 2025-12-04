@@ -1,14 +1,9 @@
-// Lokasi: lib/pages/regist.dart
-// (Perbaikan BUG Tombol Back -> LandingPage)
-
 import 'package:flutter/services.dart'; 
 import 'package:project/helpers/database.dart';
 import 'package:project/models/user_model.dart';
 import 'package:flutter/material.dart';
 import 'package:project/pages/login.dart';
-import 'package:project/pages/landing_page.dart'; // <-- 1. IMPORT TAMBAHAN
 
-// Class StatefulWidget (Tidak Berubah)
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -16,10 +11,8 @@ class RegisterPage extends StatefulWidget {
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
-// Class State (LOGIKA TIDAK BERUBAH)
 class _RegisterPageState extends State<RegisterPage> {
-  // ... (Semua controller & fungsi _register, dispose, dll) ...
-  // ... (BIARKAN SAMA, SUDAH BENAR) ...
+
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _usernameController = TextEditingController();
@@ -73,10 +66,9 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _haloVetLogo() {
     return Column(
       children: [
-        // Gambar Logo HaloVet (lebih besar)
         Image.asset(
           'assets/images/halovet_logo.png',
-          height: 250, // Diperkecil sedikit agar tidak terlalu memakan tempat saat dinaikkan
+          height: 250, 
           width: 250, 
           fit: BoxFit.contain,
         ),
@@ -84,7 +76,6 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // --- 3. FUNGSI 'build()' ---
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -103,31 +94,20 @@ class _RegisterPageState extends State<RegisterPage> {
 
       body: Stack(
         children: [
-          // 1. Background Gradient
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [Color(0xFF81D4FA), Colors.white],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: [0.0, 0.6],
+                stops: [0.0, 0.3],
               ),
             ),
           ),
 
-          // Positioned(
-          //     top: size.height * 0.03, 
-          //     left: 0,
-          //     right: 0,
-          //     child: Center(
-          //       child: _haloVetLogo(),
-          //     ),
-          //   ),
-
-          // 2. Form Register (ListView)
           ListView(
             children: [
-              SizedBox(height: size.height * 0.20), 
+              SizedBox(height: size.height * 0.15), 
               Container(
                 decoration: const BoxDecoration(
                   color: Colors.white,
@@ -143,8 +123,6 @@ class _RegisterPageState extends State<RegisterPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // ... (Judul, Field Nama, Username, Pass, Konfirm Pass) ...
-                        // ... (SEMUA TextFormField BIARKAN SAMA) ...
                         
                         const Text(
                           "Create Account",
@@ -175,9 +153,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: kTealDark, width: 1), // Garis bawah oranye
+                              borderSide: const BorderSide(color: kTealDark, width: 1),
                             ),
-                            labelStyle: const TextStyle(color: Colors.grey), // Warna default label
+                            labelStyle: const TextStyle(color: Colors.grey),
                             floatingLabelStyle: const TextStyle(color: kTealDark),
                           ),
                           validator: (value) {
@@ -202,9 +180,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: kTealDark, width: 1), // Garis bawah oranye
+                              borderSide: const BorderSide(color: kTealDark, width: 1),
                             ),
-                            labelStyle: const TextStyle(color: Colors.grey), // Warna default label
+                            labelStyle: const TextStyle(color: Colors.grey),
                             floatingLabelStyle: const TextStyle(color: kTealDark),
                           ),
                           validator: (value) {
@@ -231,9 +209,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: kTealDark, width: 1), // Garis bawah oranye
+                              borderSide: const BorderSide(color: kTealDark, width: 1),
                             ),
-                            labelStyle: const TextStyle(color: Colors.grey), // Warna default label
+                            labelStyle: const TextStyle(color: Colors.grey),
                             floatingLabelStyle: const TextStyle(color: kTealDark),
                             suffixIcon: IconButton(
                               icon: Icon(_isPasswordVisible
@@ -272,9 +250,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: kTealDark, width: 1), // Garis bawah oranye
+                              borderSide: const BorderSide(color: kTealDark, width: 1), 
                             ),
-                            labelStyle: const TextStyle(color: Colors.grey), // Warna default label
+                            labelStyle: const TextStyle(color: Colors.grey),
                             floatingLabelStyle: const TextStyle(color: kTealDark),
                             suffixIcon: IconButton(
                               icon: Icon(_isConfirmPasswordVisible
@@ -302,7 +280,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF9800), // Oranye
+                            backgroundColor: const Color(0xFFFF9800), 
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -335,7 +313,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 'Login here',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFFFF9800), // Oranye
+                                  color: Color(0xFFFF9800), 
                                 ),
                               ),
                             ),
@@ -349,7 +327,6 @@ class _RegisterPageState extends State<RegisterPage> {
             ],
           ),
 
-          // --- 3. ⬇️⬇️ INI DIA PERBAIKANNYA ⬇️⬇️ ---
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
@@ -357,22 +334,17 @@ class _RegisterPageState extends State<RegisterPage> {
                 backgroundColor: Colors.black.withOpacity(0.1),
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
-                  // GANTI FUNGSI INI:
                   onPressed: () {
-                    // HAPUS: Navigator.pop(context);
-                    
-                    // GANTI JADI INI: (Nuke & Pulang ke LandingPage)
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(builder: (context) => const LoginPage()),
-                      (Route<dynamic> route) => false, // Hapus semua
+                      (Route<dynamic> route) => false,
                     );
                   },
                 ),
               ),
             ),
           ),
-          // --- ⬆️⬆️ AKHIR PERBAIKAN ⬆️⬆️ ---
         ],
       ),
     );

@@ -55,8 +55,8 @@ class _ArtikelListScreenState extends State<ArtikelListScreen> {
     return Scaffold(
       appBar: AppBar(
         foregroundColor: Colors.white, 
-        title: const Text('Daftar Artikel'),
-        backgroundColor: Colors.teal,
+        title: const Text('Daftar Artikel', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: Color(0xFF81D4FA),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60.0),
           child: Padding(

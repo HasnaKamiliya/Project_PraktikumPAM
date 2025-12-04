@@ -1,8 +1,16 @@
 // Lokasi: lib/pages/booking_detail_page.dart
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http; // <-- API ASLI
-import 'dart:convert'; // Untuk JSON
+import 'package:http/http.dart' as http; // Import HTTP untuk API
+import 'dart:convert'; // Import JSON decoder
+
+// --- DEFINISI WARNA ---
+const Color kTealDark = Color(0xFF00897B);
+const Color kOrange = Color(0xFFFF9800);
+const Color kTextDark = Color(0xFF333333);
+const Color kBackground = Color(0xFFF5F7FA);
+const Color kBlueMedium = Color(0xFF2196F3);    
+
 
 class BookingDetailPage extends StatefulWidget {
   // Halaman ini menerima data 'Map' hasil 'JOIN' query dari database
@@ -15,36 +23,33 @@ class BookingDetailPage extends StatefulWidget {
 }
 
 class _BookingDetailPageState extends State<BookingDetailPage> {
-  // --- State untuk API Konversi Uang ---
-  // --- KITA PAKAI API ASLI (BUKAN PALSU) ---
+  late String _kodeBooking;
+  late double _totalCost; 
+  late String _jamBookingWIB; 
+
+  // --- STATE UNTUK API CURRENCY ---
   bool _isLoadingAPI = true;
   String _apiError = '';
   double _rateUSD = 0.0;
   double _rateEUR = 0.0;
   double _rateJPY = 0.0;
   
+  // API Key (FreeCurrencyAPI)
   final String _apiKey = "fca_live_ublpRSLn6GtEE4ILryjvO6KpwtEvBOIWboEEhV63";
-
-  late String _kodeBooking;
-  late int _totalCost;
-  late String _jamBookingWIB; 
-  late DateTime _wibTime; 
 
   @override
   void initState() {
     super.initState();
-    
     _kodeBooking = widget.bookingData['bookingCode'];
-    _totalCost = widget.bookingData['totalBiaya'];
+    // Gunakan 'as num' lalu '.toDouble()' agar aman
+    _totalCost = (widget.bookingData['totalBiaya'] as num).toDouble();
     _jamBookingWIB = widget.bookingData['sesiMulai']; 
     
-    final parts = _jamBookingWIB.split(':');
-    final now = DateTime.now();
-    _wibTime = DateTime(now.year, now.month, now.day, int.parse(parts[0]), int.parse(parts[1]));
-
+    // Panggil API saat halaman dibuka
     _fetchConversionRates();
   }
 
+  // Fungsi Fetch API
   Future<void> _fetchConversionRates() async {
     final url = 'https://api.freecurrencyapi.com/v1/latest?apikey=$_apiKey&base_currency=IDR';
 
@@ -56,139 +61,202 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
         final rates = data['data'];
         
         if (rates == null) {
-          setState(() { _apiError = 'API Key tidak valid.'; _isLoadingAPI = false; });
+          if (mounted) setState(() { _apiError = 'Data API kosong.'; _isLoadingAPI = false; });
           return;
         }
 
-        setState(() {
-          _rateUSD = rates['USD'];
-          _rateEUR = rates['EUR'];
-          _rateJPY = rates['JPY'];
-          _isLoadingAPI = false;
-        });
+        if (mounted) {
+          setState(() {
+            _rateUSD = (rates['USD'] as num).toDouble();
+            _rateEUR = (rates['EUR'] as num).toDouble();
+            _rateJPY = (rates['JPY'] as num).toDouble();
+            _isLoadingAPI = false;
+          });
+        }
       } else {
-        setState(() { _apiError = 'Gagal memuat kurs: ${response.statusCode}'; _isLoadingAPI = false; });
+        if (mounted) setState(() { _apiError = 'Gagal memuat: ${response.statusCode}'; _isLoadingAPI = false; });
       }
     } catch (e) {
-      setState(() { _apiError = 'Gagal terhubung. Cek internet Anda.'; _isLoadingAPI = false; });
+      if (mounted) setState(() { _apiError = 'Gagal terhubung. Cek internet.'; _isLoadingAPI = false; });
     }
   }
-  
-  String _formatTime(DateTime time) {
-    return "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}";
-  }
-
 
   @override
   Widget build(BuildContext context) {
-    final DateTime timeWITA = _wibTime.add(const Duration(hours: 1)); // WIB + 1
-    final DateTime timeWIT = _wibTime.add(const Duration(hours: 2));  // WIB + 2
-    final DateTime timeLondon = _wibTime.subtract(const Duration(hours: 7)); // WIB - 7
-    
+    // Hitung Konversi
     final double totalUSD = _totalCost * _rateUSD;
     final double totalEUR = _totalCost * _rateEUR;
     final double totalJPY = _totalCost * _rateJPY;
 
     return Scaffold(
+      backgroundColor: kBackground,
       appBar: AppBar(
-        title: const Text('Detail Janji Temu'),
+        title: const Text('Detail Janji Temu', style: TextStyle(color: kTextDark, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: kTextDark),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20.0),
         children: [
-          Card(
-            elevation: 3,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Kode Booking: $_kodeBooking', style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 4),
-                  const Chip(
-                    label: Text('Terkonfirmasi', style: TextStyle(color: Colors.white)),
-                    backgroundColor: Colors.green,
+          // --- KARTU #1: TIKET BOOKING ---
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15, offset: const Offset(0, 5))
+              ]
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Hijau
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: const BoxDecoration(
+                    color: kTealDark,
+                    borderRadius: BorderRadius.only(topLeft: Radius.circular(24), topRight: Radius.circular(24)),
                   ),
-                  const Divider(height: 24),
-                  _buildDetailRow(Icons.person, 'Dokter', widget.bookingData['namaDokter']),
-                  _buildDetailRow(Icons.pets, 'Pasien', widget.bookingData['namaHewan']),
-                  _buildDetailRow(Icons.calendar_today, 'Tanggal', widget.bookingData['tanggalBooking']),
-                  _buildDetailRow(Icons.access_time, 'Sesi', '$_jamBookingWIB (Durasi ${widget.bookingData['durasiTotal']} Menit)'),
-                  const Divider(height: 24),
-                  _buildDetailRow(Icons.receipt, 'Total Biaya', 'Rp $_totalCost'),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text("E-Ticket", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+                        child: const Text("Confirmed", style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                      )
+                    ],
+                  ),
+                ),
+                
+                Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    children: [
+                      // Kode Booking Besar
+                      Text(_kodeBooking, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: kTextDark)),
+                      const SizedBox(height: 4),
+                      const Text("Tunjukkan kode ini saat di klinik", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      
+                      const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Divider()),
 
-          // --- KARTU #2: KONVERSI WAKTU (Syarat TA #1) ---
-          Card(
-            elevation: 3,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Waktu Sesi (Global)', style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 12),
-                  _buildDetailRow(Icons.public, 'WIB (Jakarta)', _formatTime(_wibTime)),
-                  _buildDetailRow(Icons.public, 'WITA (Bali)', _formatTime(timeWITA)),
-                  _buildDetailRow(Icons.public, 'WIT (Papua)', _formatTime(timeWIT)),
-                  _buildDetailRow(Icons.public, 'GMT (London)', _formatTime(timeLondon)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // --- KARTU #3: KONVERSI UANG (Syarat TA #2 + API) ---
-          Card(
-            elevation: 3,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Estimasi Biaya (API)', style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 12),
-                  
-                  // Tampilkan Loading, Error, atau Hasil
-                  _isLoadingAPI
-                    ? const Center(child: CircularProgressIndicator())
-                    : _apiError.isNotEmpty
-                        ? Center(child: Text(_apiError, style: const TextStyle(color: Colors.red)))
-                        : Column(
-                            children: [
-                              _buildDetailRow(Icons.attach_money, 'USD', '\$ ${totalUSD.toStringAsFixed(2)}'),
-                              _buildDetailRow(Icons.euro, 'EUR', '€ ${totalEUR.toStringAsFixed(2)}'),
-                              _buildDetailRow(Icons.currency_yen, 'JPY', '¥ ${totalJPY.toStringAsFixed(2)}'),
-                            ],
+                      _buildDetailRow(Icons.person, 'Dokter', widget.bookingData['namaDokter']),
+                      if(widget.bookingData['spesialisasi'] != null)
+                         _buildDetailRow(Icons.verified_user, 'Spesialis', widget.bookingData['spesialisasi']),
+                      
+                      _buildDetailRow(Icons.pets, 'Pasien', widget.bookingData['namaHewan']),
+                      _buildDetailRow(Icons.calendar_today, 'Tanggal', widget.bookingData['tanggalBooking']),
+                      _buildDetailRow(Icons.access_time, 'Sesi', '$_jamBookingWIB (Durasi ${widget.bookingData['durasiTotal']} Menit)'),
+                      
+                      const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Divider(height: 1, color: kOrange)),
+                      
+                      // Total Biaya
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text("Total Biaya", style: TextStyle(fontSize: 16, color: Colors.grey)),
+                          Text(
+                            'Rp ${_totalCost.toStringAsFixed(0)}',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kOrange),
                           ),
-                ],
-              ),
+                        ],
+                      )
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
+          
+          const SizedBox(height: 20),
+
+          // --- KARTU #2: ESTIMASI MATA UANG ASING (API) ---
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15, offset: const Offset(0, 5))
+              ]
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: const [
+                    Icon(Icons.currency_exchange, color: kBlueMedium),
+                    SizedBox(width: 10),
+                    Text("Estimasi Mata Uang Asing", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kTextDark)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                
+                // Tampilan Kondisional (Loading / Error / Data)
+                _isLoadingAPI 
+                  ? const Center(child: Padding(
+                      padding: EdgeInsets.all(10.0),
+                      child: CircularProgressIndicator(),
+                    ))
+                  : _apiError.isNotEmpty 
+                      ? Center(child: Text(_apiError, style: const TextStyle(color: Colors.red)))
+                      : Column(
+                          children: [
+                            _buildDetailRow(Icons.attach_money, 'USD', '\$ ${totalUSD.toStringAsFixed(2)}'),
+                            _buildDetailRow(Icons.euro, 'EUR', '€ ${totalEUR.toStringAsFixed(2)}'),
+                            _buildDetailRow(Icons.currency_yen, 'JPY', '¥ ${totalJPY.toStringAsFixed(0)}'),
+                            const SizedBox(height: 8),
+                            const Text(
+                              "* Kurs live dari FreeCurrencyAPI", 
+                              style: TextStyle(fontSize: 10, color: Colors.grey, fontStyle: FontStyle.italic),
+                            ),
+                          ],
+                        ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 30),
+          
+          // Tombol Kembali
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: kTealDark),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              child: const Text("Kembali", style: TextStyle(color: kTealDark, fontWeight: FontWeight.bold)),
+            ),
+          )
         ],
       ),
     );
   }
 
-  // Widget helper biar rapi
   Widget _buildDetailRow(IconData icon, String title, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 10.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.blue, size: 20),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(8)),
+            child: Icon(icon, color: kTealDark, size: 20),
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(color: Colors.grey)),
-                Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                const SizedBox(height: 2),
+                Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kTextDark)),
               ],
             ),
           ),

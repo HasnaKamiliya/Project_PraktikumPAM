@@ -31,7 +31,6 @@ class ArtikelDetailScreen extends StatelessWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // 1. SliverAppBar (Hanya untuk Gambar dan Tombol Back)
           SliverAppBar(
             expandedHeight: 280.0,
             pinned: true,
@@ -104,7 +103,6 @@ class ArtikelDetailScreen extends StatelessWidget {
 
                       const SizedBox(height: 20),
 
-                      // Penulis
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(

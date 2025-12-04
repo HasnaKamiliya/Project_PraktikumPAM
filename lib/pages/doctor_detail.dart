@@ -8,9 +8,10 @@ import 'package:project/models/schedule_model.dart';
 import 'package:project/models/user_model.dart';
 import 'package:project/pages/add_booking.dart'; 
 
-const Color kPrimaryBlue = Color(0xFF4A49FF); 
+const Color kOrange = Color(0xFFFF9800);       
 const Color kLightBlueGradient = Color(0xFF81D4FA);
-const Color kTealColor = Color(0xFF00BFA5);
+const Color kTealColor = Color(0xFF00BFA5); 
+const Color kTealDark = Color(0xFF00897B); 
 const Color kTextDark = Color(0xFF1F2029); 
 const Color kTextLight = Color(0xFF7B7F9E);
 
@@ -216,7 +217,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
                     onPressed: () => Navigator.pop(context),
                   ),
                   const Spacer(),
-                  const Text('Appointment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kTextDark)),
+                  const Text('Booking', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kTextDark)),
                   const Spacer(),
                   const SizedBox(width: 48), 
                 ],
@@ -297,12 +298,12 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
                       ? _goToBookingPage 
                       : null, 
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: kPrimaryBlue,
+                    backgroundColor: kOrange,
                     disabledBackgroundColor: Colors.grey[300],
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 5,
-                    shadowColor: kPrimaryBlue.withOpacity(0.4),
+                    shadowColor: kOrange.withOpacity(0.4),
                   ),
                   // UBAH 5: Text tombol dinamis
                   child: Text(
@@ -345,7 +346,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF81D4FA),
+        color: const Color(0xFF81D4FA).withOpacity(0.5),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -362,7 +363,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
   Widget _buildStatItem(String value, String label) {
     return Column(
       children: [
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kPrimaryBlue)),
+        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kTealDark)),
         const SizedBox(height: 4),
         Text(label, style: const TextStyle(fontSize: 12, color: kTextLight)),
       ],

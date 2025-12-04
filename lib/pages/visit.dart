@@ -6,8 +6,8 @@ import 'package:geocoding/geocoding.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const Color kTealDark = Color(0xFF00897B);
-const Color kPrimaryBlue = Color(0xFF4A49FF);
 const Color kTextDark = Color(0xFF1F2029);
+const Color kOrange = Color(0xFFFF9800);
 
 class VisitClinicPage extends StatefulWidget {
   const VisitClinicPage({super.key});
@@ -24,8 +24,7 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
   String _distanceToClinic = '';
 
   final LatLng _clinicLocation = LatLng(-7.7690, 110.4079);
-  final String _clinicAddress =
-      'Jl. Raya Kledokan No.7, Caturtunggal, Sleman';
+  final String _clinicAddress = 'Jl. Raya Kledokan No.7, Caturtunggal, Sleman';
 
   late MapController _mapController;
 
@@ -46,7 +45,7 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       setState(() {
-        _loadingMessage = 'Layanan GPS dimatikan.';
+        _loadingMessage = 'Layanan GPS tidak aktif.';
         _isLoading = false;
       });
       return;
@@ -72,18 +71,15 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
     }
 
     if (!mounted) return;
-    setState(() => _loadingMessage = 'Mendapatkan koordinat real-time...');
+    setState(() => _loadingMessage = 'Mendapatkan lokasi...');
 
     Position? position;
-
     try {
       position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 8),
       );
-    } catch (e) {
-      debugPrint("Real-time GPS gagal → fallback last known position");
-    }
+    } catch (_) {}
 
     if (position == null) {
       position = await Geolocator.getLastKnownPosition();
@@ -103,28 +99,27 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
       _clinicLocation.latitude,
       _clinicLocation.longitude,
     );
-    String formattedDistance = '${(distanceMeters / 1000).toStringAsFixed(2)} km';
 
-    
-    String addr = 'Lokasi Anda (alamat tidak ditemukan)';
+    setState(() {
+      _userPosition = position;
+      _distanceToClinic = '${(distanceMeters / 1000).toStringAsFixed(2)} km';
+      _isLoading = false; // tombol langsung aktif
+    });
+
+    // reverse geocoding (tanpa hentikan tombol map)
     try {
       List<Placemark> mark =
           await placemarkFromCoordinates(position.latitude, position.longitude);
       if (mark.isNotEmpty) {
         Placemark p = mark.first;
-        addr = '${p.street ?? ''}, ${p.subLocality ?? p.locality ?? ''}';
-        if (addr.startsWith(', ')) addr = addr.substring(2);
+        setState(() {
+          _userAddress =
+              '${p.street ?? ''}, ${p.subLocality ?? p.locality ?? ''}'.trim();
+        });
       }
     } catch (_) {}
 
-    if (!mounted) return;
-    setState(() {
-      _userPosition = position;
-      _userAddress = addr;
-      _distanceToClinic = formattedDistance;
-      _isLoading = false;
-    });
-
+    // buat kamera map mencakup dua titik
     _mapController.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints([
@@ -136,23 +131,24 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
     );
   }
 
- 
   Future<void> _launchMapsRoute() async {
     if (_userPosition == null) return;
 
-    final Uri uri = Uri.parse(
+    final Uri googleMapsUri = Uri.parse(
       'https://www.google.com/maps/dir/?api=1'
       '&origin=${_userPosition!.latitude},${_userPosition!.longitude}'
       '&destination=${_clinicLocation.latitude},${_clinicLocation.longitude}'
       '&travelmode=driving',
     );
 
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak bisa membuka Google Maps.')),
+    // langsung buka, tanpa canLaunchUrl (yang sering gagal pada Android 11+)
+    try {
+      await launchUrl(
+        googleMapsUri,
+        mode: LaunchMode.externalApplication,
       );
+    } catch (e) {
+      await launchUrl(googleMapsUri, mode: LaunchMode.platformDefault);
     }
   }
 
@@ -160,20 +156,20 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lokasi Klinik'),
-        backgroundColor: Colors.white,
+        foregroundColor: Colors.white, 
+        title: const Text('Daftar Artikel', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: Color(0xFF81D4FA),
         elevation: 0,
-        foregroundColor: kTextDark,
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          
+          // lokasi user
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                const Icon(Icons.person_pin, color: kPrimaryBlue, size: 24),
+                const Icon(Icons.person_pin, color: kOrange, size: 24),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -191,7 +187,7 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
                           'Jarak ke Klinik: $_distanceToClinic',
                           style: const TextStyle(
                               fontSize: 14,
-                              color: kPrimaryBlue,
+                              color: kOrange,
                               fontWeight: FontWeight.w600),
                         )
                     ],
@@ -200,8 +196,10 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
               ],
             ),
           ),
+
           const Divider(),
 
+          // alamat klinik
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -219,7 +217,7 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
             ),
           ),
 
-          
+          // map
           Expanded(
             child: Container(
               color: Colors.grey[200],
@@ -252,28 +250,27 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
                         MarkerLayer(markers: [
                           if (_userPosition != null)
                             Marker(
+                              point: LatLng(_userPosition!.latitude,
+                                  _userPosition!.longitude),
                               width: 80,
                               height: 80,
-                              point: LatLng(
-                                  _userPosition!.latitude,
-                                  _userPosition!.longitude),
                               child: const Icon(Icons.person_pin_circle,
-                                  color: kPrimaryBlue, size: 40),
+                                  color: kOrange, size: 40),
                             ),
                           Marker(
+                            point: _clinicLocation,
                             width: 80,
                             height: 80,
-                            point: _clinicLocation,
                             child: const Icon(Icons.pets,
                                 color: Colors.red, size: 40),
                           ),
-                        ]),
+                        ])
                       ],
                     ),
             ),
           ),
 
-        
+          // tombol rute
           Padding(
             padding: const EdgeInsets.all(16),
             child: ElevatedButton.icon(
@@ -284,10 +281,10 @@ class _VisitClinicPageState extends State<VisitClinicPage> {
                     : 'Tunjukkan Rute ke Klinik ($_distanceToClinic)',
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: kPrimaryBlue,
+                backgroundColor: kOrange,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                disabledBackgroundColor: kPrimaryBlue.withOpacity(0.5),
+                disabledBackgroundColor: kOrange.withOpacity(0.5),
               ),
               onPressed: _userPosition == null ? null : _launchMapsRoute,
             ),

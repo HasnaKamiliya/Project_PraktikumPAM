@@ -5,7 +5,6 @@ import 'package:path/path.dart';
 import 'package:crypto/crypto.dart'; 
 import 'dart:convert'; 
 
-// IMPORT MODEL
 import 'package:project/models/user_model.dart';
 import 'package:project/models/pet_model.dart';
 import 'package:project/models/doctor_model.dart';
@@ -25,9 +24,9 @@ class DatabaseHelper {
 
   Future<Database> _initDB() async {
     Directory documentsDirectory = await getApplicationDocumentsDirectory();
-    // Gunakan nama file baru v4 agar db ter-reset otomatis tanpa uninstall (opsional)
-    // Atau tetap v3 tapi uninstall app dulu
-    String path = join(documentsDirectory.path, 'klinik_hewan_v4.db'); 
+    
+    String path = join(documentsDirectory.path, 'klinik_hewan_v5.db'); 
+    
     return await openDatabase(path, version: 1, onCreate: _createDB);
   }
 
@@ -85,26 +84,47 @@ class DatabaseHelper {
         tanggalBooking TEXT NOT NULL,
         jamBooking TEXT NOT NULL,
         bookingCode TEXT NOT NULL, 
-        durasiTotal INTEGER,  -- Kolom Baru
-        totalHarga REAL,      -- Kolom Baru
+        durasiTotal INTEGER,
+        totalHarga REAL,
         FOREIGN KEY (user_id) REFERENCES Users (id) ON DELETE CASCADE,
         FOREIGN KEY (doctor_id) REFERENCES Doctors (id) ON DELETE CASCADE,
         FOREIGN KEY (pet_id) REFERENCES Pets (id) ON DELETE CASCADE
       )
     ''');
+    
+    await db.rawInsert('''
+      INSERT INTO Doctors (id, namaDokter, spesialisasi, foto, yearsExperience, sessionFee) 
+      VALUES (1, 'Drh. Rina Wijaya', 'Anjing & Kucing', 'assets/images/dokter1.png', 8, 75000.0)
+    ''');
 
     await db.rawInsert('''
       INSERT INTO Doctors (id, namaDokter, spesialisasi, foto, yearsExperience, sessionFee) 
-      VALUES (1, 'Rina Wijaya', 'Ahli Gizi Hewan', 'assets/images/dokter1.png', 10, 70000.0)
+      VALUES (2, 'Drh. Taufiq Hidayat', 'Hewan Eksotik', 'assets/images/dokter2.png', 5, 100000.0)
     ''');
+
     await db.rawInsert('''
       INSERT INTO Doctors (id, namaDokter, spesialisasi, foto, yearsExperience, sessionFee) 
-      VALUES (2, 'Taufiq H.', 'Spesialis Bedah & Ortopedi', 'assets/images/dokter2.png', 5, 55000.0)
+      VALUES (3, 'Drh. Siti Aminah', 'Unggas', 'assets/images/dokter3.png', 12, 65000.0)
+    ''');
+
+    await db.rawInsert('''
+      INSERT INTO Doctors (id, namaDokter, spesialisasi, foto, yearsExperience, sessionFee) 
+      VALUES (4, 'Drh. Budi Santoso', 'Hewan Air', 'assets/images/dokter4.png', 4, 85000.0)
     ''');
     
-    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (1, 'Senin', '09:00', '17:00')");
-    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (1, 'Selasa', '09:00', '17:00')");
-    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (2, 'Kamis', '10:00', '15:00')");
+    // Jadwal Drh Rina (Anjing & Kucing) - Senin & Rabu
+    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (1, 'Senin', '09:00', '15:00')");
+    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (1, 'Rabu', '09:00', '15:00')");
+
+    // Jadwal Drh Taufiq (Eksotik) - Selasa & Kamis
+    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (2, 'Selasa', '13:00', '20:00')");
+    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (2, 'Kamis', '13:00', '20:00')");
+
+    // Jadwal Drh Siti (Unggas) - Jumat
+    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (3, 'Jumat', '08:00', '11:00')");
+
+    // Jadwal Drh Budi (Hewan Air) - Sabtu
+    await db.rawInsert("INSERT INTO Schedules (doctor_id, hari, jamMulai, jamSelesai) VALUES (4, 'Sabtu', '10:00', '14:00')");
   }
 
   String _hashPassword(String password) {
@@ -130,7 +150,6 @@ class DatabaseHelper {
     return res.isNotEmpty ? User.fromMap(res.first) : null;
   }
 
-  // --- CRUD PETS & DOCTORS ---
   Future<void> addPet(Pet pet) async {
     final db = await instance.database;
     await db.insert('Pets', pet.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
@@ -154,15 +173,11 @@ class DatabaseHelper {
     return List.generate(maps.length, (i) => Schedule.fromMap(maps[i]));
   }
 
-  // --- CRUD BOOKING (UPDATED) ---
-
   Future<void> addBooking(Booking booking) async {
     final db = await instance.database;
-    // toMap() di model Booking sudah harus mencakup durasiTotal & totalHarga
     await db.insert('Bookings', booking.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  // LOGIKA BARU: Tidak perlu GROUP BY karena 1 row = 1 booking transaksi
   Future<List<Map<String, dynamic>>> getGroupedBookingsForUser(int userId) async {
     final db = await instance.database;
     return await db.rawQuery('''
@@ -171,8 +186,9 @@ class DatabaseHelper {
         B.tanggalBooking, 
         B.jamBooking as sesiMulai, 
         B.durasiTotal, 
-        B.totalHarga as totalBiaya, -- Ambil langsung dari kolom
+        B.totalHarga as totalBiaya, 
         D.namaDokter, 
+        D.spesialisasi, 
         P.namaHewan
       FROM Bookings B
       JOIN Doctors D ON B.doctor_id = D.id
@@ -182,12 +198,11 @@ class DatabaseHelper {
     ''', [userId]);
   }
 
-  // LOGIKA BARU: Cek Range Waktu (Overlap)
-  // Mencegah user booking "10:30" jika sudah ada booking "10:00" durasi 60 menit (10:00-11:00)
+  //cek slot
   Future<bool> isSlotAvailable(int doctorId, String tanggal, String jam) async {
     final db = await instance.database;
     
-    // 1. Ambil semua booking untuk dokter di tanggal tersebut
+    //semua booking untuk dokter & tanggal tersebut
     final List<Map<String, dynamic>> bookings = await db.query(
       'Bookings', 
       where: 'doctor_id = ? AND tanggalBooking = ?',
@@ -196,23 +211,20 @@ class DatabaseHelper {
 
     int requestedTime = _timeToMinutes(jam);
 
-    // 2. Cek overlap di sisi Dart (lebih mudah daripada Query SQL kompleks untuk range text)
     for (var b in bookings) {
       int start = _timeToMinutes(b['jamBooking']);
-      int duration = b['durasiTotal'] ?? 30; // Default 30 menit jika null
+      int duration = b['durasiTotal'] ?? 30; 
       int end = start + duration;
 
-      // Jika waktu yang diminta berada di dalam rentang booking yang sudah ada
-      // (Start <= Requested < End)
+      //cek bentrok
       if (requestedTime >= start && requestedTime < end) {
-        return false; // Konflik, slot tidak tersedia
+        return false; //bentrok
       }
     }
     
-    return true; // Tersedia
+    return true; //ga bentrok
   }
 
-  // Helper untuk konversi "09:30" -> 570 menit
   int _timeToMinutes(String time) {
     try {
       var parts = time.split(':');

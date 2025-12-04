@@ -1,3 +1,5 @@
+// Lokasi: lib/pages/home_content.dart
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -9,7 +11,7 @@ import 'package:project/models/user_model.dart';
 import 'package:project/pages/doctor_list.dart';
 import 'package:project/pages/add_pet.dart';
 import 'package:project/pages/visit.dart';
-import 'package:project/pages/health_article.dart'; // Model Article ada di sini atau buat lokal
+import 'package:project/pages/health_article.dart'; 
 import 'package:project/pages/booking_detail.dart';
 
 // --- Warna & Style ---
@@ -20,8 +22,6 @@ const Color kTextLight = Color(0xFF7B7F9E);
 const Color kOrange = Color(0xFFFF9800);
 const Color kTealDark = Color(0xFF00897B);
 
-// Jika Model Article belum ada di file terpisah, bisa taruh sini atau import
-// Asumsi: Article ada di health_article.dart atau dibuat lokal di sini
 class LocalArticle {
   final String title;
   final String imageUrl;
@@ -53,8 +53,6 @@ class HomeContentPage extends StatefulWidget {
 class _HomeContentPageState extends State<HomeContentPage> {
   late Future<List<LocalArticle>> _articlesFuture;
   late Future<List<Map<String, dynamic>>> _upcomingBookingFuture;
-  String _currentAddress = 'Mencari Lokasi...';
-  bool _isLocationLoading = true;
 
   @override
   void initState() {
@@ -70,15 +68,29 @@ class _HomeContentPageState extends State<HomeContentPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Ambil nama depan user
+    final firstName = widget.user.namaLengkap.split(' ').first;
+
     return RefreshIndicator(
       onRefresh: () async => _refreshData(),
       child: Scaffold(
         backgroundColor: kBackground,
+        appBar: AppBar(
+          // [PERBAIKAN] Hapus 'const' dan gunakan interpolasi string
+          title: Text(
+            'Halo, $firstName', 
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: const Color(0xFF81D4FA), // Warna Biru Muda sesuai request
+          elevation: 0,
+          automaticallyImplyLeading: false, // Hilangkan tombol back default
+
+        ),
         body: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(),
               const SizedBox(height: 30),
               _buildMenuGrid(),
               const SizedBox(height: 30),
@@ -92,46 +104,6 @@ class _HomeContentPageState extends State<HomeContentPage> {
   }
 
   // --- Widgets ---
-  Widget _buildHeader() {
-    final firstName = widget.user.namaLengkap.split(' ').first;
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.only(bottom: 16),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Halo, $firstName', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kTextDark)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Container(
-                decoration: BoxDecoration(color: kBackground, borderRadius: BorderRadius.circular(12)),
-                child: const TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Cari dokter, atau info kesehatan...',
-                    hintStyle: TextStyle(color: Colors.grey, fontSize: 14),
-                    prefixIcon: Icon(Icons.search, color: kTextLight),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-
 
   Widget _buildMenuGrid() {
     return Padding(
@@ -140,10 +112,11 @@ class _HomeContentPageState extends State<HomeContentPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildMenuButton('Dokter', Icons.medical_services, kPrimaryBlue, () => Navigator.push(context, MaterialPageRoute(builder: (c) => DoctorsListPage(user: widget.user)))),
-          _buildMenuButton('Add Hewan', Icons.pets, kOrange, () => Navigator.push(context, MaterialPageRoute(builder: (c) => AddPetPage(user: widget.user)))),
-          _buildMenuButton('Artikel', Icons.calendar_today, Colors.teal, () => Navigator.push(context, MaterialPageRoute(builder: (c) => ArtikelListScreen()))),
-          _buildMenuButton('Visit', Icons.location_on, Colors.redAccent, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const VisitClinicPage()))),
+          
+          _buildMenuButton('Vet', Icons.medical_services, kPrimaryBlue, () => Navigator.push(context, MaterialPageRoute(builder: (c) => DoctorsListPage(user: widget.user)))),
+          _buildMenuButton('Add Pet', Icons.pets, kOrange, () => Navigator.push(context, MaterialPageRoute(builder: (c) => AddPetPage(user: widget.user)))),
+          _buildMenuButton('Article', Icons.calendar_today, kTealDark, () => Navigator.push(context, MaterialPageRoute(builder: (c) => ArtikelListScreen()))),
+          _buildMenuButton('Clinic', Icons.location_on, Colors.redAccent, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const VisitClinicPage()))),
         ],
       ),
     );
@@ -156,7 +129,13 @@ class _HomeContentPageState extends State<HomeContentPage> {
         children: [
           Container(
             width: 65, height: 65,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))]),
+            decoration: BoxDecoration(
+              color: Colors.white, 
+              borderRadius: BorderRadius.circular(18), 
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))
+              ]
+            ),
             child: Icon(icon, color: color, size: 28),
           ),
           const SizedBox(height: 8),
@@ -171,42 +150,123 @@ class _HomeContentPageState extends State<HomeContentPage> {
       future: _upcomingBookingFuture,
       builder: (context, snapshot) {
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.shade200)),
-              child: const Row(children: [Icon(Icons.calendar_today_outlined, color: Colors.grey), SizedBox(width: 12), Text("Belum ada janji temu mendatang.", style: TextStyle(color: Colors.grey))]),
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: kBackground, borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.calendar_today_rounded, color: Colors.grey),
+                ),
+                const SizedBox(width: 16),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("Belum ada jadwal", style: TextStyle(fontWeight: FontWeight.bold, color: kTextDark)),
+                      Text("Yuk booking dokter untuk cek kesehatan anabul!", style: TextStyle(fontSize: 12, color: kTextLight)),
+                    ],
+                  ),
+                ),
+              ],
             ),
           );
         }
+
         final booking = snapshot.data!.first;
+        
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Janji Temu Mendatang', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kTextDark)),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: kPrimaryBlue, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: kPrimaryBlue.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 5))]),
-                child: Column(children: [
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Row(children: [const CircleAvatar(backgroundColor: Colors.white24, child: Icon(Icons.person, color: Colors.white)), const SizedBox(width: 12), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text("Drh. ${booking['namaDokter']}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)), const SizedBox(height: 2), Text("Pasien: ${booking['namaHewan']}", style: const TextStyle(color: Colors.white70, fontSize: 12))])]),
-                    InkWell(onTap: () { Navigator.push(context, MaterialPageRoute(builder: (c) => BookingDetailPage(bookingData: booking))); }, child: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16))
-                  ]),
-                  const SizedBox(height: 16),
-                  Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.black.withOpacity(0.1), borderRadius: BorderRadius.circular(16)), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                    Row(children: [const Icon(Icons.calendar_today, color: Colors.white, size: 16), const SizedBox(width: 8), Text(booking['tanggalBooking'], style: const TextStyle(color: Colors.white, fontSize: 12))]),
-                    Row(children: [const Icon(Icons.access_time, color: Colors.white, size: 16), const SizedBox(width: 8), Text(booking['sesiMulai'], style: const TextStyle(color: Colors.white, fontSize: 12))]),
-                  ]))
-                ]),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Jadwal Terdekat', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kTextDark)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              
+              GestureDetector(
+                onTap: () { Navigator.push(context, MaterialPageRoute(builder: (c) => BookingDetailPage(bookingData: booking))); },
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [kTealDark, Color(0xFF00695C)]), 
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [BoxShadow(color: kTealDark.withOpacity(0.4), blurRadius: 10, offset: const Offset(0, 5))],
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                                child: const CircleAvatar(radius: 20, backgroundColor: Colors.white, child: Icon(Icons.person, color: kTealDark)),
+                              ),
+                              const SizedBox(width: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("Drh. ${booking['namaDokter']}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                                  const SizedBox(height: 2),
+                                  Text("${booking['spesialisasi'] ?? 'Dokter Hewan'}", style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                ],
+                              )
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(10)),
+                            child: const Text("Confirmed", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                          )
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.black.withOpacity(0.15), borderRadius: BorderRadius.circular(16)),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildInfoChip(Icons.calendar_today, booking['tanggalBooking']),
+                            Container(width: 1, height: 20, color: Colors.white24),
+                            _buildInfoChip(Icons.access_time, booking['sesiMulai']),
+                            Container(width: 1, height: 20, color: Colors.white24),
+                            _buildInfoChip(Icons.pets, booking['namaHewan']),
+                          ],
+                        ),
+                      )
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildInfoChip(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, color: Colors.white, size: 14),
+        const SizedBox(width: 6),
+        Text(text, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
+      ],
     );
   }
 }

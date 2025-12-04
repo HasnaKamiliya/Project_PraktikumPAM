@@ -7,9 +7,8 @@ class Booking {
   final String jamBooking;
   final String bookingCode;
   
-  // KOLOM BARU UNTUK MULTI-SLOT
-  final int durasiTotal; // Dalam menit (misal: 30, 60, 90)
-  final double totalHarga; // Total biaya sesi
+  final int durasiTotal;
+  final double totalHarga;
 
   Booking({
     this.id,
@@ -19,7 +18,6 @@ class Booking {
     required this.tanggalBooking,
     required this.jamBooking,
     required this.bookingCode,
-    // Kita buat required agar saat create booking baru data ini wajib ada
     required this.durasiTotal, 
     required this.totalHarga,
   });
@@ -33,7 +31,6 @@ class Booking {
       'tanggalBooking': tanggalBooking,
       'jamBooking': jamBooking,
       'bookingCode': bookingCode,
-      // Simpan data baru ke DB
       'durasiTotal': durasiTotal,
       'totalHarga': totalHarga,
     };
@@ -48,10 +45,7 @@ class Booking {
       tanggalBooking: map['tanggalBooking'],
       jamBooking: map['jamBooking'],
       bookingCode: map['bookingCode'],
-      
-      // Handle data lama: Jika null (data lama), set default 30 menit & harga 0
       durasiTotal: map['durasiTotal'] ?? 30, 
-      // Pastikan dikonversi ke double agar tidak error jika DB menyimpan int
       totalHarga: (map['totalHarga'] ?? 0).toDouble(), 
     );
   }
